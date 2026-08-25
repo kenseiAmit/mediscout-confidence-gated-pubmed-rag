@@ -196,3 +196,202 @@ def _entrez_call(method: str, /, **kwargs):
     if Entrez is None:
         raise ImportError("biopython is required for NCBI E-utilities")
     _limiter.wait("ncbi")
+    fn = getattr(Entrez, method)
+    return fn(**kwargs)
+
+# ---------------------------------------------------------------------------
+# 1) Literature retrieval
+# ---------------------------------------------------------------------------
+
+def query_pubmed(
+    query: str,
+    max_results: int = 20,
+    include_mesh: bool = True,
+    include_citations: bool = False,
+) -> List[Dict[str, Any]]:
+    """Search PubMed and return rich metadata.
+
+    Returns a list of dicts with keys: pmid, title, abstract, journal, year,
+    authors, doi, pmcid, mesh_terms (optional), citations (optional: counts + ids).
+    """
+    if Entrez is None:
+        raise ImportError("biopython is required: pip install biopython")
+
+    # ESearch: get IDs
+    handle = _entrez_call("esearch", db="pubmed", term=query, retmax=max_results)
+    search = Entrez.read(handle)
+    handle.close()
+    id_list = search.get("IdList", [])
+    if not id_list:
+        return []
+
+    # EFetch XML for rich fields
+    handle = _entrez_call("efetch", db="pubmed", id=",".join(id_list), retmode="xml")
+    records = Entrez.read(handle)
+    handle.close()
+
+    def _extract_year(article_dict: Dict[str, Any]) -> Optional[int]:
+        """Robust year extraction across common PubMed XML layouts."""
+        med = article_dict.get("MedlineCitation", {}) or {}
+        art = med.get("Article", {}) or {}
+
+        # 1) ArticleDate (often for online-first)
+        try:
+            ad = art.get("ArticleDate")
+            if isinstance(ad, list) and ad:
+                y = ad[0].get("Year")
+                if y:
+                    return int(y)
+        except Exception:
+            pass
+
+        # 2) Journal PubDate Year
+        try:
+            ji = (art.get("Journal") or {}).get("JournalIssue") or {}
+            pd = ji.get("PubDate") or {}
+            y = pd.get("Year")
+            if y:
+                return int(y)
+            # 2b) MedlineDate like "2003 Jan-Feb" or "1998 Spring"
+            md = pd.get("MedlineDate")
+            if md:
+                m = re.search(r"(\d{4})", str(md))
+                if m:
+                    return int(m.group(1))
+        except Exception:
+            pass
+
+        # 3) MedlineCitation Date* fallbacks
+        for key in ("DateCompleted", "DateRevised", "DateCreated"):
+            try:
+                y = (med.get(key) or {}).get("Year")
+                if y:
+                    return int(y)
+            except Exception:
+                continue
+
+        # 4) PubmedData History (PubStatus timestamps)
+        try:
+            hist = (article_dict.get("PubmedData") or {}).get("History") or []
+            # Prefer 'pubmed'/'entrez'/'medline' statuses if available
+            preferred_order = ("pubmed", "entrez", "medline", "received", "accepted", "revised", "aheadofprint")
+            # Build a map of status->year
+            status_years = {}
+            for d in hist:
+                status = str(d.get("PubStatus", "")).lower()
+                y = d.get("Year")
+                if y:
+                    status_years[status] = int(y)
+            for s in preferred_order:
+                if s in status_years:
+                    return status_years[s]
+            # Otherwise return any year present
+            if status_years:
+                return sorted(status_years.values())[0]
+        except Exception:
+            pass
+
+        return None
+
+    articles: List[Dict[str, Any]] = []
+    for article in records.get("PubmedArticle", []):
+        med = article.get("MedlineCitation", {})
+        art = med.get("Article", {})
+
+        pmid = str(med.get("PMID", ""))
+        title = art.get("ArticleTitle", "")
+        abstract = " ".join(
+            [p for p in (art.get("Abstract", {}) or {}).get("AbstractText", [])]
+        )
+        journal = ((art.get("Journal", {}) or {}).get("Title") or "")
+
+        year = _extract_year(article)
+
+        # Authors
+        authors = []
+        for au in (art.get("AuthorList") or []):
+            last = au.get("LastName") or ""
+            fore = au.get("ForeName") or ""
+            collective = au.get("CollectiveName")
+            name = collective or (f"{fore} {last}".strip())
+            if name:
+                authors.append(name)
+
+        # Identifiers
+        doi = None
+        pmcid = None
+        for iden in (art.get("ELocationID") or []):
+            if getattr(iden, "attributes", {}).get("EIdType", "").lower() == "doi":
+                doi = str(iden)
+        for iden in (med.get("ArticleIdList") or []):
+            if getattr(iden, "attributes", {}).get("IdType") == "doi":
+                doi = str(iden)
+            if getattr(iden, "attributes", {}).get("IdType") == "pmc":
+                pmcid = str(iden)
+
+        rec: Dict[str, Any] = {
+            "pmid": pmid,
+            "title": _clean_whitespace(str(title)),
+            "abstract": _clean_whitespace(str(abstract)),
+            "journal": _clean_whitespace(str(journal)),
+            "year": year,
+            "authors": authors,
+            "doi": doi,
+            "pmcid": pmcid,
+        }
+
+        if include_mesh:
+            mesh_terms = []
+            for mh in (med.get("MeshHeadingList") or []):
+                desc = (mh.get("DescriptorName") or "")
+                if desc:
+                    mesh_terms.append(str(desc))
+            rec["mesh_terms"] = mesh_terms
+
+        articles.append(rec)
+
+    if include_citations and id_list:
+        # One ELink call to fetch "cited in" (who cites this paper)
+        try:
+            link = _entrez_call(
+                "elink",
+                dbfrom="pubmed",
+                id=",".join(id_list),
+                linkname="pubmed_pubmed_citedin",
+            )
+            link_rec = Entrez.read(link)
+            link.close()
+            cited_map: Dict[str, List[str]] = {}
+            for item in link_rec:
+                src = None
+                if item.get("IdList"):
+                    # First Id in IdList is the source
+                    src_ids = [str(x) for x in item.get("IdList") if str(x).isdigit()]
+                    src = src_ids[0] if src_ids else None
+                tgt = []
+                for ldb in item.get("LinkSetDb", []):
+                    if ldb.get("Link"):
+                        tgt.extend([str(x["Id"]) for x in ldb["Link"] if x.get("Id")])
+                if src:
+                    cited_map[src] = tgt
+            for rec in articles:
+                pmid = rec["pmid"]
+                ids = cited_map.get(pmid, [])
+                rec["citations"] = {"count": len(ids), "pmids": ids}
+        except Exception:
+            # Fail soft; citation metadata is optional
+            pass
+
+    return articles
+
+
+
+def query_scholar(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
+    """Best‑effort Google Scholar scrape (fragile by nature).
+
+    Returns list of {title, url, snippet}. If the layout changes, returns an
+    error entry instead of raising.
+    """
+    if BeautifulSoup is None:
+        raise ImportError("beautifulsoup4 and lxml are required for query_scholar")
+
