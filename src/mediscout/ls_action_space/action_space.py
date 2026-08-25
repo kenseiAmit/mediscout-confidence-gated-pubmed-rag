@@ -395,3 +395,201 @@ def query_scholar(query: str, max_results: int = 5) -> List[Dict[str, Any]]:
     if BeautifulSoup is None:
         raise ImportError("beautifulsoup4 and lxml are required for query_scholar")
 
+    url = "https://scholar.google.com/scholar"
+    params = {"q": query, "hl": "en"}
+    try:
+        r = _http_get(url, params=params)
+        soup = BeautifulSoup(r.text, "lxml")
+        out: List[Dict[str, Any]] = []
+        for card in soup.select("div.gs_r.gs_or.gs_scl"):
+            h3 = card.select_one("h3.gs_rt a")
+            snip = card.select_one("div.gs_rs")
+            if h3:
+                out.append(
+                    {
+                        "title": h3.get_text(strip=True),
+                        "url": h3.get("href"),
+                        "snippet": (snip.get_text(" ", strip=True) if snip else ""),
+                    }
+                )
+            if len(out) >= max_results:
+                break
+        return out or [{"error": "No results parsed (layout may have changed)."}]
+    except Exception as e:
+        return [{"error": f"Scholar fetch failed: {e}"}]
+
+
+def query_arxiv(query: str, max_results: int = 10) -> List[Dict[str, Any]]:
+    """Search arXiv for preprints. Uses the `arxiv` package if available.
+
+    Returns list of {title, authors, summary, pdf_url, published}.
+    """
+    if arxiv_py is None:
+        raise ImportError("arxiv package not installed. pip install arxiv")
+    _limiter.wait("arxiv")
+    search = arxiv_py.Search(query=query, max_results=max_results,
+                             sort_by=arxiv_py.SortCriterion.Relevance)
+    client = getattr(arxiv_py, "Client", None)
+    results_iter = client().results(search) if client else search.results()
+    out = []
+    for r in results_iter:
+        published = getattr(r, "published", None)
+        out.append({
+            "title": r.title,
+            "authors": [a.name for a in r.authors],
+            "summary": _clean_whitespace(r.summary or ""),
+            "pdf_url": r.pdf_url,
+            "published": published.isoformat() if hasattr(published, "isoformat") else str(published),
+        })
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 2) Evidence extraction
+# ---------------------------------------------------------------------------
+
+def _find_doi(url: str):
+    return re.findall(r'\b10\.\d{4,9}/[-.;()/:\w]+', url)
+
+def extract_pdf_content(doi_or_url: str, *, max_pages: Optional[int] = None) -> Dict[str, Any]:
+    """Download a PDF and return extracted plain text.
+
+    Returns {text, meta:{pages, bytes}}. Attempts extraction even if the server
+    omits a PDF content-type. Requires PyPDF2.
+    """
+    if PyPDF2 is None:
+        raise ImportError("PyPDF2 is required: pip install pypdf2")
+
+    try:
+        email = os.environ["ENTREZ_EMAIL"]
+    except Exception:
+        email = NCBI_EMAIL
+
+    if _find_doi(doi_or_url):
+        doi = _find_doi(doi_or_url)[0]
+        raw = None
+        resp = _http_get(f"https://api.unpaywall.org/v2/{doi}?email={email}", stream=True)
+        fields = resp.json()
+        for loc in fields['oa_locations']:
+            if 'url_for_pdf' in loc:
+                try:
+                    pdfresp = _http_get(loc["url_for_pdf"], stream=True)
+                    raw = pdfresp.content
+                    if raw:
+                        break
+                except Exception:
+                    continue
+    else:
+        resp = _http_get(doi_or_url, stream=True)
+        raw = resp.content
+    with BytesIO(raw) as fh:
+        reader = PyPDF2.PdfReader(fh)
+        n_pages = len(reader.pages)
+        pages_to_read = range(n_pages if max_pages is None else min(max_pages, n_pages))
+        chunks: List[str] = []
+        for i in pages_to_read:
+            try:
+                pg = reader.pages[i]
+                txt = pg.extract_text() or ""
+                chunks.append(txt)
+            except Exception:
+                continue
+        text = _clean_whitespace("\n".join(chunks))
+    result = {"text": text, "meta": {"pages": n_pages, "bytes": len(raw)}}
+    return result
+
+
+def extract_url_content(url: str) -> Dict[str, Any]:
+    """Fetch a webpage and strip boilerplate.
+
+    If readability-lxml is installed, use it; otherwise fall back to BeautifulSoup
+    heuristics. Returns {text, title}.
+    """
+    if BeautifulSoup is None:
+        raise ImportError("beautifulsoup4 and lxml are required for extract_url_content")
+
+    r = _http_get(url)
+    html = r.text
+    title = None
+    if ReadabilityDoc is not None:
+        try:
+            doc = ReadabilityDoc(html)
+            title = doc.short_title()
+            cleaned_html = doc.summary(html_partial=True)
+            soup = BeautifulSoup(cleaned_html, "lxml")
+            text = _clean_whitespace(soup.get_text(" "))
+            return {"text": text, "title": title}
+        except Exception:
+            pass
+
+    soup = BeautifulSoup(html, "lxml")
+    title = (soup.title.get_text(strip=True) if soup.title else None)
+    for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form"]):
+        tag.decompose()
+    body = soup.body or soup
+    paragraphs = [p.get_text(" ", strip=True) for p in body.find_all(["p", "h1", "h2", "h3", "li"]) if p.get_text(strip=True)]
+    return {"text": _clean_whitespace("\n".join(paragraphs)), "title": title}
+
+
+# ---------------------------------------------------------------------------
+# 3) Clinical‑genetics reasoning
+# ---------------------------------------------------------------------------
+
+def query_clinvar(variant: str) -> Dict[str, Any]:
+    """Retrieve ClinVar details for a variant query (rsID or HGVS).
+
+    Fields: title, clinical_significance, review_status, conditions, gene,
+    accessions (RCV/VCV), hgvs, pubmed_pmids, allele_frequencies (if available).
+    Uses NCBI E-utilities (ClinVar XML) and attempts allele frequencies via
+    Variation Services (for rsIDs).
+    """
+    if Entrez is None:
+        raise ImportError("biopython is required: pip install biopython")
+
+    # ESearch in ClinVar
+    s = _entrez_call("esearch", db="clinvar", term=variant)
+    s_rec = Entrez.read(s)
+    s.close()
+    ids = s_rec.get("IdList", [])
+    if not ids:
+        return {"error": "Variant not found in ClinVar."}
+
+    # Use first match for simplicity (minimal action space)
+    uid = ids[0]
+    f = _entrez_call("efetch", db="clinvar", id=uid, retmode="xml")
+    x = Entrez.read(f)
+    f.close()
+
+    # ClinVar XML is verbose; pull common fields
+    # Handle different XML response formats
+    if hasattr(x, 'get'):
+        doc = x.get("ClinVarSet", x).get("ClinVarSet", x)  # tolerate shape
+    else:
+        # Handle ListElement responses - use esummary instead for cleaner parsing
+        doc = None
+    
+    title = None
+    significance = None
+    review_status = None
+    conditions: List[str] = []
+    gene = None
+    hgvs_list: List[str] = []
+    pubmed_pmids: List[str] = []
+    accessions: Dict[str, List[str]] = {"RCV": [], "VCV": []}
+
+    # Walk nested structure defensively - use esummary with validation disabled
+    try:
+        # Use esummary for cleaner structured data
+        summ = _entrez_call("esummary", db="clinvar", id=uid)
+        summ_rec = Entrez.read(summ, validate=False)  # Disable DTD validation
+        summ.close()
+        
+        if "DocumentSummarySet" in summ_rec:
+            ds = summ_rec["DocumentSummarySet"]["DocumentSummary"][0]
+            
+            # Extract title
+            title = ds.get("title")
+            
+            # Extract clinical significance - try multiple fields due to ClinVar schema changes
+            significance = None
+            review_status = None
