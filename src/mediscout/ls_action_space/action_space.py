@@ -593,3 +593,202 @@ def query_clinvar(variant: str) -> Dict[str, Any]:
             # Extract clinical significance - try multiple fields due to ClinVar schema changes
             significance = None
             review_status = None
+            
+            # Try germline_classification (newer format)
+            germline = ds.get("germline_classification")
+            if germline and isinstance(germline, dict):
+                significance = germline.get("description") or germline.get("last_evaluated")
+                review_status = germline.get("review_status")
+            
+            # Try clinical_significance (older format)
+            if not significance:
+                clin_sig = ds.get("clinical_significance")
+                if isinstance(clin_sig, dict):
+                    significance = clin_sig.get("description")
+                    review_status = clin_sig.get("review_status")
+                elif isinstance(clin_sig, str):
+                    significance = clin_sig
+            
+            # Fallback to direct review_status field
+            if not review_status:
+                review_status = ds.get("review_status")
+            
+            # Extract conditions/traits - check both trait_set and germline_classification.trait_set
+            conditions = []
+            
+            # Check top-level trait_set
+            trait_set = ds.get("trait_set", [])
+            if isinstance(trait_set, list):
+                conditions.extend([t.get("trait_name") for t in trait_set if isinstance(t, dict) and t.get("trait_name")])
+            
+            # Check germline_classification.trait_set (newer location)
+            if germline and isinstance(germline, dict):
+                germline_traits = germline.get("trait_set", [])
+                if isinstance(germline_traits, list):
+                    conditions.extend([t.get("trait_name") for t in germline_traits if isinstance(t, dict) and t.get("trait_name")])
+            
+            # Remove duplicates
+            conditions = list(set(filter(None, conditions)))
+            
+            # Extract genes
+            genes = ds.get("genes", [])
+            if isinstance(genes, list) and genes:
+                gene_info = genes[0]
+                if isinstance(gene_info, dict):
+                    gene = gene_info.get("symbol")
+                else:
+                    gene = None
+            else:
+                gene = None
+            
+            # Extract accession
+            acc = ds.get("accession")
+            if acc:
+                if str(acc).startswith("RCV"):
+                    accessions["RCV"].append(str(acc))
+                elif str(acc).startswith("VCV"):
+                    accessions["VCV"].append(str(acc))
+            
+            # Extract HGVS expressions
+            hgvs = ds.get("hgvs_expressions", {})
+            if isinstance(hgvs, dict):
+                for v in hgvs.values():
+                    if isinstance(v, list):
+                        hgvs_list.extend([str(i) for i in v])
+                    elif v:
+                        hgvs_list.append(str(v))
+                        
+    except Exception as e:
+        # If esummary fails, significance will remain None
+        pass
+
+    # PubMed links via ELink
+    try:
+        el = _entrez_call("elink", dbfrom="clinvar", id=uid, linkname="clinvar_pubmed")
+        elr = Entrez.read(el)
+        el.close()
+        for ls in elr:
+            for db in ls.get("LinkSetDb", []):
+                if db.get("DbTo") == "pubmed":
+                    pubmed_pmids = [str(l["Id"]) for l in db.get("Link", [])]
+    except Exception:
+        pass
+
+    # Extract allele frequencies from ClinVar variation_set (preferred) or Variation Services
+    allele_freqs: Dict[str, float] = {}
+    
+    # Try extracting from ClinVar esummary first (more reliable)
+    try:
+        if "DocumentSummarySet" in summ_rec:
+            ds = summ_rec["DocumentSummarySet"]["DocumentSummary"][0]
+            variation_set = ds.get("variation_set", [])
+            
+            if isinstance(variation_set, list):
+                for variation in variation_set:
+                    if isinstance(variation, dict):
+                        allele_freq_set = variation.get("allele_freq_set", [])
+                        if isinstance(allele_freq_set, list):
+                            for freq_data in allele_freq_set:
+                                if isinstance(freq_data, dict):
+                                    source = freq_data.get("source", "")
+                                    value = freq_data.get("value", "")
+                                    if value:
+                                        try:
+                                            freq_val = float(value)
+                                            # Keep highest frequency across all sources/variants
+                                            key = f"{source}_{variation.get('variation_name', 'unknown')}"
+                                            allele_freqs[key] = max(freq_val, allele_freqs.get(key, 0.0))
+                                        except (ValueError, TypeError):
+                                            pass
+    except Exception:
+        pass
+    
+    # Fallback to Variation Services if no frequencies found and we have an rsID
+    if not allele_freqs and re.match(r"^rs\d+$", variant, re.IGNORECASE):
+        try:
+            vs = _http_get(f"https://api.ncbi.nlm.nih.gov/variation/v0/refsnp/{variant.lower()[2:]}")
+            j = vs.json()
+            # Aggregate observed allele frequencies if present
+            for ann in j.get("primary_snapshot_data", {}).get("allele_annotations", []):
+                for fset in ann.get("frequency", []):
+                    for obs in fset.get("study_results", []):
+                        alt = obs.get("allele" ) or obs.get("x_allele")
+                        if "allele_freq" in obs:
+                            freq_val = float(obs.get("allele_freq") or 0.0)
+                            allele_freqs[f"vs_{alt}"] = max(freq_val, allele_freqs.get(f"vs_{alt}", 0.0))
+        except Exception:
+            pass
+
+    return {
+        "query": variant,
+        "title": title,
+        "clinical_significance": significance,
+        "review_status": review_status,
+        "conditions": conditions,
+        "gene": gene,
+        "accessions": accessions,
+        "hgvs": sorted(set(hgvs_list)),
+        "pubmed_pmids": pubmed_pmids,
+        "allele_frequencies": allele_freqs or None,
+    }
+
+
+def query_omim(term: str, *, include: str = "geneMap,clinicalSynopsis,allelicVariant") -> Dict[str, Any]:
+    """Query OMIM live API by MIM number or gene symbol.
+
+    Requires OMIM_API_KEY. Returns a compact dict with gene symbol (if any),
+    phenotype titles, inheritance, clinical synopsis highlights, allelic variants
+    (IDs + simple names), and molecular mechanism if available.
+    """
+    api_key = os.getenv("OMIM_API_KEY")
+    if not api_key:
+        return {"error": "OMIM_API_KEY not set. Set it to use the live OMIM API."}
+
+    base = "https://api.omim.org/api/entry"
+    params = {"format": "json", "include": include, "apiKey": api_key}
+    # Detect numeric MIM vs symbol/text
+    if re.fullmatch(r"\d{6}", term):
+        params["mimNumber"] = term
+    else:
+        params["search"] = term
+
+    resp = _http_get(base, params=params)
+    j = resp.json()
+    entries = (j.get("omim", {}).get("entryList") or [])
+    if not entries:
+        return {"term": term, "results": []}
+
+    results: List[Dict[str, Any]] = []
+    for wrap in entries:
+        e = wrap.get("entry", {})
+        gene_symbols = []
+        if e.get("geneMap") and e["geneMap"].get("geneMapMethods"):
+            # prefer approved symbol if present
+            sym = e["geneMap"].get("geneSymbols") or ""
+            gene_symbols = [s.strip() for s in sym.split(",") if s.strip()]
+
+        phenotypes = []
+        for p in (e.get("geneMap", {}) or {}).get("phenotypeMapList", []) or []:
+            phen = p.get("phenotypeMap", {})
+            phenotypes.append(
+                {
+                    "phenotype": phen.get("phenotype") or phen.get("phenotypeMimNumber"),
+                    "inheritance": phen.get("inheritance"),
+                    "mim": phen.get("phenotypeMimNumber"),
+                }
+            )
+
+        clin_syn = e.get("clinicalSynopsis") or {}
+        mechanism = (e.get("textSectionList") or [{}])[0].get("textSection", {}).get("textSectionContent")
+
+        allelic_variants = []
+        for av in (e.get("allelicVariantList") or []):
+            avx = av.get("allelicVariant", {})
+            allelic_variants.append(
+                {
+                    "mim": avx.get("allelicVariantMimNumber"),
+                    "name": avx.get("allelicVariantName"),
+                    "dbsnps": avx.get("dbSnps"),
+                }
+            )
+
