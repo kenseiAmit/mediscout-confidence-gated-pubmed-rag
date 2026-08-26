@@ -792,3 +792,400 @@ def query_omim(term: str, *, include: str = "geneMap,clinicalSynopsis,allelicVar
                 }
             )
 
+        results.append(
+            {
+                "mimNumber": e.get("mimNumber"),
+                "titles": e.get("titles", {}),
+                "gene_symbols": gene_symbols,
+                "phenotypes": phenotypes,
+                "inheritance": clin_syn.get("inheritance"),
+                "clinicalSynopsis": {k: clin_syn.get(k) for k in ["inheritance", "phenotype", "molecularBasis"] if k in clin_syn},
+                "molecular_mechanism": mechanism,
+                "allelic_variants": allelic_variants,
+            }
+        )
+
+    return {"term": term, "results": results}
+
+
+# ---------------------------------------------------------------------------
+# 4) Sequence analytics (BLAST)
+# ---------------------------------------------------------------------------
+
+def blast_sequence(
+    sequence: str,
+    *,
+    program: str = "blastn",
+    database: Optional[str] = None,
+    hitlist_size: int = 10,
+) -> Dict[str, Any]:
+    """Submit a BLAST job to NCBI and return top hits (structured).
+
+    For DNA use program="blastn" (default db="nt"); for protein use
+    program="blastp" (default db="nr"). Returns {query_length, hits:[...]}
+    where each hit contains id, title, length, hsps:[{evalue, score, identities,
+    align_len, pct_identity}].
+    """
+    if NCBIWWW is None or NCBIXML is None:
+        raise ImportError("biopython is required for BLAST: pip install biopython")
+
+    if not sequence or not re.fullmatch(r"[A-Za-z*\-\.\?]+", sequence):
+        return {"error": "Invalid sequence string."}
+
+    if database is None:
+        database = "nt" if program.lower() == "blastn" else "nr"
+
+    _limiter.wait("ncbi")
+    result_handle = NCBIWWW.qblast(program, database, sequence, hitlist_size=hitlist_size)
+    record = NCBIXML.read(result_handle)
+
+    hits = []
+    for aln in record.alignments[:hitlist_size]:
+        hsp_summaries = []
+        for hsp in aln.hsps:
+            pct = (100.0 * hsp.identities / hsp.align_length) if getattr(hsp, "align_length", 0) else None
+            hsp_summaries.append(
+                {
+                    "evalue": getattr(hsp, "expect", None),
+                    "score": getattr(hsp, "score", None),
+                    "identities": getattr(hsp, "identities", None),
+                    "align_len": getattr(hsp, "align_length", None),
+                    "pct_identity": pct,
+                }
+            )
+        hits.append(
+            {
+                "hit_id": getattr(aln, "hit_id", None),
+                "title": getattr(aln, "title", None),
+                "length": getattr(aln, "length", None),
+                "hsps": hsp_summaries,
+            }
+        )
+
+    return {"query_length": getattr(record, "query_length", None), "hits": hits}
+
+
+# ---------------------------------------------------------------------------
+# 5) ClinicalTrials.gov (live endpoint)
+# ---------------------------------------------------------------------------
+
+def query_clinicaltrials(
+    expr: str,
+    *,
+    max_results: int = 50,
+    fields: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Query ClinicalTrials.gov v2 API and project common study fields."""
+    if fields is None:
+        fields = [
+            "NCTId",
+            "BriefTitle",
+            "OverallStatus",
+            "StudyType",
+            "Condition",
+            "InterventionName",
+            "PrimaryOutcomeMeasure",
+            "EnrollmentCount",
+            "StartDate",
+            "CompletionDate",
+            "Phase",
+            "LocationCountry",
+            "LeadSponsorName",
+        ]
+
+    base_url = "https://clinicaltrials.gov/api/v2/studies"
+    page_size = max(1, min(max_results, 100))  # v2 returns paged results
+    params = {
+        "query.term": expr,         # v1 `expr` -> v2 `query.term`
+        "format": "json",
+        "pageSize": page_size,
+        "countTotal": "true",       # include totalCount in response
+    }
+
+    def _project(s: Dict[str, Any]) -> Dict[str, Any]:
+        ps = s.get("protocolSection", {})
+        idm = ps.get("identificationModule", {}) or {}
+        sm  = ps.get("statusModule", {}) or {}
+        dm  = ps.get("designModule", {}) or {}
+        cm  = ps.get("conditionsModule", {}) or {}
+        aim = ps.get("armsInterventionsModule", {}) or {}
+        om  = ps.get("outcomesModule", {}) or {}
+        clm = ps.get("contactsLocationsModule", {}) or {}
+        scm = ps.get("sponsorCollaboratorsModule", {}) or {}
+
+        # helpers
+        def _names(items, *keys):
+            out = []
+            for it in (items or []):
+                if isinstance(it, dict):
+                    for k in keys:
+                        if it.get(k):
+                            out.append(it[k])
+                            break
+            return out
+
+        rec = {}
+        for f in fields:
+            if f == "NCTId":
+                rec[f] = idm.get("nctId")
+            elif f == "BriefTitle":
+                rec[f] = idm.get("briefTitle")
+            elif f == "OverallStatus":
+                rec[f] = sm.get("overallStatus")
+            elif f == "StudyType":
+                rec[f] = dm.get("studyType")
+            elif f == "Condition":
+                rec[f] = cm.get("conditions")  # list[str]
+            elif f == "InterventionName":
+                rec[f] = _names(aim.get("interventions", []), "name", "interventionName")
+            elif f == "PrimaryOutcomeMeasure":
+                # v2 commonly uses 'name'; some records may still have 'measure'
+                rec[f] = _names(om.get("primaryOutcomes", []), "name", "measure")
+            elif f == "EnrollmentCount":
+                rec[f] = (dm.get("enrollmentInfo") or {}).get("count")
+            elif f == "StartDate":
+                rec[f] = (sm.get("startDateStruct") or {}).get("date")
+            elif f == "CompletionDate":
+                rec[f] = (sm.get("completionDateStruct") or {}).get("date")
+            elif f == "Phase":
+                rec[f] = dm.get("phases") or dm.get("phase")
+            elif f == "LocationCountry":
+                rec[f] = sorted({
+                    loc.get("country")
+                    for loc in (clm.get("locations") or [])
+                    if isinstance(loc, dict) and loc.get("country")
+                })
+            elif f == "LeadSponsorName":
+                lead = scm.get("leadSponsor") or (scm.get("sponsors") or {}).get("leadSponsor")
+                rec[f] = (lead or {}).get("name") or (lead or {}).get("fullName") or (lead or {}).get("agency")
+            else:
+                rec[f] = None
+        return rec
+
+    studies_out: List[Dict[str, Any]] = []
+    next_token = None
+    total_count = None
+
+    while len(studies_out) < max_results:
+        if next_token:
+            params["pageToken"] = next_token
+        r = _http_get(base_url, params=params)
+        r.raise_for_status()
+        payload = r.json() or {}
+        if total_count is None:
+            total_count = payload.get("totalCount")  # present when countTotal=true
+        for s in payload.get("studies", []):
+            studies_out.append(_project(s))
+            if len(studies_out) >= max_results:
+                break
+        next_token = payload.get("nextPageToken")
+        if not next_token:
+            break
+
+    return {"count": total_count, "studies": studies_out}
+
+
+
+# ---------------------------------------------------------------------------
+# 6) Persistent REPL (Python, with optional Bash/R via shebang)
+# ---------------------------------------------------------------------------
+
+_persistent_namespace: Dict[str, Any] = {}
+
+
+def run_python_repl(code: str) -> Dict[str, Any]:
+    """Execute Python code in a persistent namespace.
+
+    Also supports **shebang** prefixes for quick Bash/R ops:
+        #!bash\n<shell commands>
+        #!r\n<single‑file R script>
+
+    Returns {stdout, error}. CAUTION: This executes arbitrary code.
+    """
+    code = code.strip()
+
+    # Strip Markdown fences if present
+    if code.startswith("```"):
+        code = re.sub(r"^```[a-zA-Z]*\n|\n```$", "", code).strip()
+
+    # --- Bash mode ---
+    if code.startswith("#!bash"):
+        script = code.split("\n", 1)[1] if "\n" in code else ""
+        return _run_shell(script)
+
+    # --- R mode ---
+    if re.match(r"^#!r(\b|\n)", code, flags=re.IGNORECASE):
+        script = code.split("\n", 1)[1] if "\n" in code else ""
+        return _run_r(script)
+
+    # --- Python mode ---
+    global _persistent_namespace
+    stdout_buf = StringIO()
+    old_stdout, old_stderr = sys.stdout, sys.stderr
+    sys.stdout = stdout_buf
+    sys.stderr = stdout_buf
+    error: Optional[str] = None
+    try:
+        exec(code, _persistent_namespace)
+    except Exception as e:
+        error = f"{type(e).__name__}: {e}"
+    finally:
+        sys.stdout = old_stdout
+        sys.stderr = old_stderr
+    return {"stdout": stdout_buf.getvalue(), "error": error}
+
+
+def _run_shell(script: str) -> Dict[str, Any]:
+    import subprocess, tempfile
+
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".sh") as tf:
+        tf.write(script)
+        path = tf.name
+    try:
+        proc = subprocess.run(["/bin/bash", path], capture_output=True, text=True)
+        out = proc.stdout + ("\n" + proc.stderr if proc.stderr else "")
+        return {"stdout": out, "error": None if proc.returncode == 0 else f"Exit {proc.returncode}"}
+    finally:
+        try:
+            os.unlink(path)
+        except Exception:
+            pass
+
+
+def _run_r(script: str) -> Dict[str, Any]:
+    import subprocess, tempfile
+
+    if shutil.which("Rscript") is None:
+        return {"stdout": "", "error": "Rscript not found in PATH."}
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".R") as tf:
+        tf.write(script)
+        path = tf.name
+    try:
+        proc = subprocess.run(["Rscript", path], capture_output=True, text=True)
+        out = proc.stdout + ("\n" + proc.stderr if proc.stderr else "")
+        return {"stdout": out, "error": None if proc.returncode == 0 else f"Exit {proc.returncode}"}
+    finally:
+        try:
+            os.unlink(path)
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# 7) Local knowledge bases (CSV/TSV snapshots)
+# ---------------------------------------------------------------------------
+
+def query_local_clinvar(
+    gene_symbol: str,
+    tsv_path: str = "./data/clinvar_snapshot.tsv",
+    *,
+    cols: Optional[List[str]] = None,
+    max_rows: int = 100,
+) -> Dict[str, Any]:
+    """Filter a local ClinVar TSV snapshot by gene symbol.
+
+    Returns {rows:[...], columns:[...]}. Auto‑detects common column names.
+    """
+    if not os.path.exists(tsv_path):
+        return {"error": f"ClinVar snapshot not found at '{tsv_path}'"}
+
+    df = pd.read_csv(tsv_path, sep="\t", low_memory=False)
+    gene_cols = [c for c in df.columns if c.lower() in {"gene(s)", "genes", "genesymbol", "gene_symbol"}]
+    if not gene_cols:
+        return {"error": "Could not find gene symbol column in TSV."}
+    gene_col = gene_cols[0]
+
+    mask = df[gene_col].astype(str).str.contains(fr"\b{re.escape(gene_symbol)}\b", case=False, na=False)
+    sub = df.loc[mask]
+    if sub.empty:
+        return {"rows": [], "columns": list(df.columns)}
+
+    if cols is None:
+        cols = [c for c in [
+            "Name",
+            gene_col,
+            "Clinical significance (Last reviewed)",
+            "ClinicalSignificance",
+            "Review status",
+            "ReviewStatus",
+            "RCVaccession",
+        ] if c in sub.columns]
+        cols = cols or list(sub.columns)  # fallback
+
+    out = sub[cols].head(max_rows)
+    return {"rows": out.to_dict(orient="records"), "columns": list(out.columns)}
+
+
+def query_local_omim(
+    query: str,
+    csv_path: str = "./data/omim_catalog.csv",
+    *,
+    max_rows: int = 200,
+) -> Dict[str, Any]:
+    """Filter a local OMIM CSV by gene symbol or phenotype keyword.
+
+    Expects columns like 'Gene Symbols' and 'Phenotypes'. Returns {rows, columns}.
+    """
+    if not os.path.exists(csv_path):
+        return {"error": f"OMIM catalog not found at '{csv_path}'"}
+
+    df = pd.read_csv(csv_path, low_memory=False)
+    cand_cols = {c.lower(): c for c in df.columns}
+    gs = cand_cols.get("gene symbols") or cand_cols.get("gene_symbols")
+    ph = cand_cols.get("phenotypes") or cand_cols.get("phenotype")
+    if not gs or not ph:
+        return {"error": "CSV must contain 'Gene Symbols' and 'Phenotypes' columns."}
+
+    m = df[gs].astype(str).str.contains(query, case=False, na=False) | df[ph].astype(str).str.contains(query, case=False, na=False)
+    sub = df.loc[m].head(max_rows)
+    return {"rows": sub.to_dict(orient="records"), "columns": list(sub.columns)}
+
+
+def query_local_faers(
+    drug_name: str,
+    csv_dir: str = "./data/faers",
+    *,
+    top_n: int = 20,
+) -> Dict[str, Any]:
+    """Summarize top MedDRA Preferred Terms for a drug from local FAERS CSVs.
+
+    Expects per‑year CSVs with at least columns: 'drugname' and 'pt'. Returns
+    {top_reactions:[{pt, count}], total_reports}.
+    """
+    if not os.path.isdir(csv_dir):
+        return {"error": f"FAERS directory not found at '{csv_dir}'"}
+
+    files = sorted(glob.glob(os.path.join(csv_dir, "faers_*.csv")))
+    if not files:
+        return {"error": f"No FAERS CSV files found in '{csv_dir}'"}
+
+    frames = []
+    for f in files:
+        try:
+            frames.append(pd.read_csv(f, usecols=["drugname", "pt"], on_bad_lines="skip", low_memory=False))
+        except Exception:
+            continue
+    if not frames:
+        return {"error": "No FAERS data could be read (check schema)."}
+
+    df = pd.concat(frames, ignore_index=True)
+    mask = df["drugname"].astype(str).str.contains(drug_name, case=False, na=False)
+    sub = df.loc[mask]
+    total = int(len(sub))
+    if total == 0:
+        return {"top_reactions": [], "total_reports": 0}
+
+    counts = (
+        sub["pt"].astype(str).str.strip().value_counts().head(top_n).reset_index()
+    )
+    counts.columns = ["pt", "count"]
+    return {
+        "top_reactions": counts.to_dict(orient="records"),
+        "total_reports": total,
+    }
+
+if __name__ == "__main__":
+    pm = query_pubmed("Parkinsons")
+    print(pm)
+    print(query_clinicaltrials("Alzheimer's"))
+    print(1)
