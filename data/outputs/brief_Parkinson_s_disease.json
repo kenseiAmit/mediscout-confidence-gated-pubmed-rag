@@ -1,0 +1,31 @@
+{
+  "disease": "Parkinson's disease",
+  "date_run": "2026-12-23",
+  "method_summary": "Retrieved top-12 ChromaDB abstracts (confidence 0.676 >= tau=0.66), LLM-reranked, extracted single-substance candidates, and scored deterministically.",
+  "candidates": [
+    {
+      "drug_name": "Metformin",
+      "mechanism_hypothesis": "Repurposing diabetes medications may target ferroptosis in Parkinson's disease.",
+      "rationale": "Both Parkinson's disease and type 2 diabetes share common biochemical pathways that contribute to tissue damage.",
+      "evidence_level": "preclinical",
+      "score": 0.49,
+      "citations": [
+        {
+          "pmid": "40003982",
+          "title": "Targeting Ferroptosis in Parkinson's: Repurposing Diabetes Drugs as a Promising Treatment.",
+          "year": 2025,
+          "snippet": ". Repurposing existing diabetes medications that have well-established safety profiles for Parkinson's disease treatment could significantly reduce the time and cost associated with drug development and could offer a more comprehensive approach to managing Parkinson's disease compared to treatmen...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40003982/"
+        },
+        {
+          "pmid": "39149559",
+          "title": "Antidiabetic drugs in Parkinson's disease.",
+          "year": 2024,
+          "snippet": "This review explores the intricate connections between type 2 diabetes (T2D) and Parkinson's disease (PD), both prevalent chronic conditions that primarily affect the aging population. These diseases share common early biochemical pathways that contribute to tissue damage. This manuscript also sy...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/39149559/"
+        }
+      ]
+    }
+  ],
+  "limitations": "Research tooling only — NOT medical advice. Findings are constrained to retrieved PubMed abstracts (full-text PDFs are not routinely ingested), single-shot LLM extraction may miss drugs outside top-k chunks, and deterministic scores reflect heuristic literature weights rather than clinical efficacy or safety clearance."
+}

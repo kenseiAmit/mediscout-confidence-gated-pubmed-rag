@@ -1,0 +1,9 @@
+{"step": "retrieve", "query": "Ehlers-Danlos syndrome", "k": 12, "docs_count": 12, "pmids": ["29625966", "34305454", "36750564", "36996699", "39078158", "39130432", "39729320", "40088964", "40262193", "40534874"], "elapsed_s": 0.645}
+{"step": "evaluate", "confidence": 0.6061, "tau": 0.66, "below_tau": true, "action": "live_fetch", "elapsed_s": 0.0}
+{"step": "live_fetch", "attempt": 1, "live_fetch_n": 25, "articles_upserted": 25, "store_count_before": 1489, "store_count_after": 1533, "elapsed_s": 3.65}
+{"step": "requery", "attempt": 1, "k": 12, "docs_count": 12, "conf_before": 0.6061, "conf_after": 0.7233, "confidence_delta": 0.1172, "pmids": ["42242906", "42484708", "42568068", "42611376", "42722088", "42798186", "43101847", "43122511", "43122513", "43161958", "43162073", "43199623"], "elapsed_s": 0.663}
+{"step": "rerank", "input_docs": 12, "output_docs": 12, "allowed_pmids_count": 12, "allowed_pmids": ["42242906", "42484708", "42568068", "42611376", "42722088", "42798186", "43101847", "43122511", "43122513", "43161958", "43162073", "43199623"], "elapsed_s": 4.26}
+{"step": "extract", "docs_inspected": 12, "candidates_validated": 0, "extraction_stats": {"raw_candidates": 1, "rejected_entities": 1, "dropped_out_of_cache_pmids": 0, "rejected_no_valid_pmid": 0, "validated_candidates": 0}, "elapsed_s": 2.944}
+{"step": "score", "total_scored": 0, "selected_count": 0, "ranked_summary": [], "elapsed_s": 0.0}
+{"step": "synthesize", "brief_candidates": 0, "elapsed_s": 0.0}
+{"step": "validate_citations", "verified_citations": 0, "rejected_citations": 0, "rejected_pmids": [], "passed": true}

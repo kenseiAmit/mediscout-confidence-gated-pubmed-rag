@@ -1,0 +1,7 @@
+{"step": "retrieve", "query": "NASH", "k": 12, "docs_count": 12, "pmids": ["31035006", "31057294", "33208241", "35409167", "36369291", "36450511", "37627329", "40692331", "40749616", "40806500"], "elapsed_s": 0.664}
+{"step": "evaluate", "confidence": 0.6928, "tau": 0.66, "below_tau": false, "action": "proceed_internal", "elapsed_s": 0.0}
+{"step": "rerank", "input_docs": 12, "output_docs": 12, "allowed_pmids_count": 10, "allowed_pmids": ["31035006", "31057294", "33208241", "35409167", "36369291", "36450511", "37627329", "40692331", "40749616", "40806500"], "elapsed_s": 5.319}
+{"step": "extract", "docs_inspected": 12, "candidates_validated": 4, "extraction_stats": {"raw_candidates": 4, "rejected_entities": 0, "dropped_out_of_cache_pmids": 0, "rejected_no_valid_pmid": 0, "validated_candidates": 4}, "elapsed_s": 9.021}
+{"step": "score", "total_scored": 4, "selected_count": 4, "ranked_summary": [{"drug": "Niclosamide", "tier": "preclinical", "score": 0.4833}, {"drug": "Disulfiram", "tier": "preclinical", "score": 0.4783}, {"drug": "Denosumab", "tier": "preclinical", "score": 0.4067}, {"drug": "KRX-104130", "tier": "preclinical", "score": 0.4017}], "elapsed_s": 0.0}
+{"step": "synthesize", "brief_candidates": 4, "elapsed_s": 10.539}
+{"step": "validate_citations", "verified_citations": 4, "rejected_citations": 0, "rejected_pmids": [], "passed": true}

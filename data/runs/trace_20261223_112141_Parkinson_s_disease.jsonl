@@ -1,0 +1,7 @@
+{"step": "retrieve", "query": "Parkinson's disease", "k": 12, "docs_count": 12, "pmids": ["35013421", "39017952", "39149559", "39201524", "39261542", "39400019", "39594624", "39866628", "39914809", "40003982", "40185528", "40715263"], "elapsed_s": 1.269}
+{"step": "evaluate", "confidence": 0.676, "tau": 0.66, "below_tau": false, "action": "proceed_internal", "elapsed_s": 0.0}
+{"step": "rerank", "input_docs": 12, "output_docs": 12, "allowed_pmids_count": 12, "allowed_pmids": ["35013421", "39017952", "39149559", "39201524", "39261542", "39400019", "39594624", "39866628", "39914809", "40003982", "40185528", "40715263"], "elapsed_s": 3.793}
+{"step": "extract", "docs_inspected": 12, "candidates_validated": 1, "extraction_stats": {"raw_candidates": 1, "rejected_entities": 0, "dropped_out_of_cache_pmids": 0, "rejected_no_valid_pmid": 0, "validated_candidates": 1}, "elapsed_s": 4.195}
+{"step": "score", "total_scored": 1, "selected_count": 1, "ranked_summary": [{"drug": "Metformin", "tier": "preclinical", "score": 0.49}], "elapsed_s": 0.0}
+{"step": "synthesize", "brief_candidates": 1, "elapsed_s": 1.924}
+{"step": "validate_citations", "verified_citations": 2, "rejected_citations": 0, "rejected_pmids": [], "passed": true}

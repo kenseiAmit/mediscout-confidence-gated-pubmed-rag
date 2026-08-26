@@ -1,0 +1,7 @@
+{"step": "retrieve", "query": "Glioblastoma", "k": 12, "docs_count": 12, "pmids": ["31948038", "36195821", "36733195", "38225589", "38891882", "38914751", "39327380", "39386028", "39439947", "39763643", "40223032", "40544306"], "elapsed_s": 0.632}
+{"step": "evaluate", "confidence": 0.6856, "tau": 0.66, "below_tau": false, "action": "proceed_internal", "elapsed_s": 0.0}
+{"step": "rerank", "input_docs": 12, "output_docs": 12, "allowed_pmids_count": 12, "allowed_pmids": ["31948038", "36195821", "36733195", "38225589", "38891882", "38914751", "39327380", "39386028", "39439947", "39763643", "40223032", "40544306"], "elapsed_s": 3.554}
+{"step": "extract", "docs_inspected": 12, "candidates_validated": 6, "extraction_stats": {"raw_candidates": 6, "rejected_entities": 0, "dropped_out_of_cache_pmids": 0, "rejected_no_valid_pmid": 0, "validated_candidates": 6}, "elapsed_s": 12.413}
+{"step": "score", "total_scored": 6, "selected_count": 6, "ranked_summary": [{"drug": "Metformin", "tier": "phase-2", "score": 0.7775}, {"drug": "Temozolomide", "tier": "phase-3", "score": 0.565}, {"drug": "Aspirin", "tier": "phase-2", "score": 0.455}, {"drug": "Disulfiram", "tier": "phase-2", "score": 0.455}, {"drug": "Stiripentol", "tier": "preclinical", "score": 0.255}, {"drug": "Trihexyphenidyl", "tier": "preclinical", "score": 0.22}], "elapsed_s": 0.0}
+{"step": "synthesize", "brief_candidates": 6, "elapsed_s": 13.152}
+{"step": "validate_citations", "verified_citations": 9, "rejected_citations": 0, "rejected_pmids": [], "passed": true}

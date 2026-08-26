@@ -1,0 +1,125 @@
+{
+  "disease": "Glioblastoma",
+  "date_run": "2026-12-23",
+  "method_summary": "Retrieved top-12 ChromaDB abstracts (confidence 0.686 >= tau=0.66), LLM-reranked, extracted single-substance candidates, and scored deterministically.",
+  "candidates": [
+    {
+      "drug_name": "Metformin",
+      "mechanism_hypothesis": "Metformin may act as an anti-angiogenic supplemental treatment for glioblastoma.",
+      "rationale": "Glioblastoma is aggressive and has a high recurrence rate despite current therapies, indicating a need for additional treatment options.",
+      "evidence_level": "phase-2",
+      "score": 0.7775,
+      "citations": [
+        {
+          "pmid": "38891882",
+          "title": "Advances in Anti-Cancer Drug Development: Metformin as Anti-Angiogenic Supplemental Treatment for Glioblastoma.",
+          "year": 2024,
+          "snippet": "According to the WHO 2016 classification, glioblastoma is the most prevalent primary tumor in the adult central nervous system (CNS) and is categorized as grade IV. With an average lifespan of about 15 months from diagnosis, glioblastoma has a poor prognosis and presents a significant treatment c...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38891882/"
+        },
+        {
+          "pmid": "38914751",
+          "title": "Role of renin angiotensin system inhibitors and metformin in Glioblastoma Therapy: a review.",
+          "year": 2024,
+          "snippet": "Glioblastoma multiforme (GBM) is a highly aggressive and incurable disease accounting for about 10,000 deaths in the USA each year. Despite the current treatment approach which includes surgery with chemotherapy and radiation therapy, there remains a high prevalence of recurrence. Notable improve...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/38914751/"
+        }
+      ]
+    },
+    {
+      "drug_name": "Temozolomide",
+      "mechanism_hypothesis": "Temozolomide is used as a chemotherapy treatment for glioblastoma multiforme.",
+      "rationale": "Current treatment strategies for glioblastoma include surgery, radiation, and chemotherapy, but survival rates remain low.",
+      "evidence_level": "phase-3",
+      "score": 0.565,
+      "citations": [
+        {
+          "pmid": "40544306",
+          "title": "A novel approach to enhance glioblastoma multiforme treatment efficacy: non-coding RNA targeted therapy and adjuvant approaches.",
+          "year": 2025,
+          "snippet": "Glioblastoma multiforme (GBM) is a lethal brain tumor. With the current gold standard chemotherapy treatment, temozolomide (TMZ), many patients do not survive beyond one year. While the urgency of researching novel treatments is understandable, the prohibitively high costs and the prolonged durat...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40544306/"
+        },
+        {
+          "pmid": "36195821",
+          "title": "Repurposing an Antiepileptic Drug for the Treatment of Glioblastoma.",
+          "year": 2022,
+          "snippet": "Glioblastoma multiforme (GBM) is a grade IV, highly proliferative, and malignant form of brain tumor with a 5-year survival rate at ~ 5%. Current treatment strategies for GBM include surgery, radiation, and chemotherapy. Major challenges in GBM management include difficulties in surgical resectio...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36195821/"
+        },
+        {
+          "pmid": "39327380",
+          "title": "Recent Advances in Marine-Derived Nanoformulation for the Management of Glioblastoma.",
+          "year": 2024,
+          "snippet": "Glioma is the most common and aggressive type of central nervous system tumor as categorized by the World Health Organization. Glioblastoma (GBA), in general, exhibits a grim prognosis and short life expectancy, rarely exceeding 14 months. The dismal prognosis is primarily attributed to the devel...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/39327380/"
+        }
+      ]
+    },
+    {
+      "drug_name": "Aspirin",
+      "mechanism_hypothesis": "Aspirin may enhance the efficacy of glioblastoma treatment through non-coding RNA targeted therapy.",
+      "rationale": "Current treatments like temozolomide have limited survival rates, highlighting the need for novel, cost-effective approaches.",
+      "evidence_level": "phase-2",
+      "score": 0.455,
+      "citations": [
+        {
+          "pmid": "40544306",
+          "title": "A novel approach to enhance glioblastoma multiforme treatment efficacy: non-coding RNA targeted therapy and adjuvant approaches.",
+          "year": 2025,
+          "snippet": "Glioblastoma multiforme (GBM) is a lethal brain tumor. With the current gold standard chemotherapy treatment, temozolomide (TMZ), many patients do not survive beyond one year. While the urgency of researching novel treatments is understandable, the prohibitively high costs and the prolonged durat...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40544306/"
+        }
+      ]
+    },
+    {
+      "drug_name": "Disulfiram",
+      "mechanism_hypothesis": "Disulfiram may enhance the efficacy of glioblastoma treatment through non-coding RNA targeted therapy.",
+      "rationale": "Current treatments like temozolomide have limited survival rates, indicating a need for novel, cost-effective therapies.",
+      "evidence_level": "phase-2",
+      "score": 0.455,
+      "citations": [
+        {
+          "pmid": "40544306",
+          "title": "A novel approach to enhance glioblastoma multiforme treatment efficacy: non-coding RNA targeted therapy and adjuvant approaches.",
+          "year": 2025,
+          "snippet": "Glioblastoma multiforme (GBM) is a lethal brain tumor. With the current gold standard chemotherapy treatment, temozolomide (TMZ), many patients do not survive beyond one year. While the urgency of researching novel treatments is understandable, the prohibitively high costs and the prolonged durat...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40544306/"
+        }
+      ]
+    },
+    {
+      "drug_name": "Stiripentol",
+      "mechanism_hypothesis": "Stiripentol may target pathways involved in the proliferation of glioblastoma cells.",
+      "rationale": "The evidence suggests potential repurposing of an antiepileptic drug for treating a highly malignant brain tumor.",
+      "evidence_level": "preclinical",
+      "score": 0.255,
+      "citations": [
+        {
+          "pmid": "36195821",
+          "title": "Repurposing an Antiepileptic Drug for the Treatment of Glioblastoma.",
+          "year": 2022,
+          "snippet": "Glioblastoma multiforme (GBM) is a grade IV, highly proliferative, and malignant form of brain tumor with a 5-year survival rate at ~ 5%. Current treatment strategies for GBM include surgery, radiation, and chemotherapy. Major challenges in GBM management include difficulties in surgical resectio...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/36195821/"
+        }
+      ]
+    },
+    {
+      "drug_name": "Trihexyphenidyl",
+      "mechanism_hypothesis": "Trihexyphenidyl targets muscarinic receptors, potentially influencing glioblastoma growth.",
+      "rationale": "The drug alters the growth of mesenchymal glioblastoma in vivo, which is known for its aggressive behavior and therapy resistance.",
+      "evidence_level": "preclinical",
+      "score": 0.22,
+      "citations": [
+        {
+          "pmid": "39386028",
+          "title": "Muscarinic receptor drug trihexyphenidyl can alter growth of mesenchymal glioblastoma <i>in vivo</i>.",
+          "year": 2024,
+          "snippet": "Glioblastoma (GBM) is the most commonly occurring and most aggressive primary brain tumor. Transcriptomics-based tumor subtype classification has established the mesenchymal lineage of GBM (MES-GBM) as cancers with particular aggressive behavior and high levels of therapy resistance. Previously i...",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/39386028/"
+        }
+      ]
+    }
+  ],
+  "limitations": "Research tooling only — NOT medical advice. Findings are constrained to retrieved PubMed abstracts (full-text PDFs are not routinely ingested), single-shot LLM extraction may miss drugs outside top-k chunks, and deterministic scores reflect heuristic literature weights rather than clinical efficacy or safety clearance."
+}
