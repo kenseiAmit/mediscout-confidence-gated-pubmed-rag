@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 328" width="100%" role="img" aria-label="MediScout: Confidence-Gated RAG">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#0B1324"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="18%" cy="20%" r="55%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="85%" cy="75%" r="45%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" stroke-opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <!-- Card Background -->
+  <rect width="1200" height="328" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="328" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="328" rx="18" fill="url(#glowA)"/>
+  <rect width="1200" height="328" rx="18" fill="url(#glowB)"/>
+  <rect x="1" y="1" width="1198" height="326" rx="17" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Top Accent Bar -->
+  <rect x="52" y="0" width="220" height="4" rx="2" fill="url(#accentGrad)"/>
+
+  <!-- Eyebrow Badge -->
+  <g transform="translate(52, 28)">
+    <rect width="285" height="28" rx="14" fill="#1D4ED8" fill-opacity="0.28" stroke="#3B82F6" stroke-opacity="0.6" stroke-width="1"/>
+    <circle cx="16" cy="14" r="4" fill="#06B6D4">
+      <animate attributeName="opacity" values="1;0.25;1" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="28" y="18.5" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.0">CONFIDENCE-GATED BIOMEDICAL RAG</text>
+  </g>
+
+  <!-- Left Column: Title, Wrapped Subtitle & Divider (x=52..772) -->
+  <text x="52" y="96" fill="#F8FAFC" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5">MediScout: Confidence-Gated RAG</text>
+  <text x="52" y="128" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="400">ChromaDB PubMed Index (1,489 Chunks)</text>
+  <text x="52" y="150" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="400">Tau=0.660 Gate · Live E-Utilities Fallback</text>
+  <line x1="52" y1="170" x2="772" y2="170" stroke="#1E293B" stroke-width="1.2"/>
+
+  <!-- Left Column: 2x2 Bento Grid of KPI Stat Pills (x=52..772, y=188..294) -->
+  
+    <g transform="translate(52, 188)">
+      <rect width="352" height="47" rx="10" fill="#111827" stroke="#3B82F6" stroke-opacity="0.42" stroke-width="1.2"/>
+      <circle cx="18" cy="23.5" r="4.5" fill="#3B82F6">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="34" y="18.5" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.7">CALIBRATED TAU</text>
+      <text x="34" y="35.5" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">0.660 Logistic Split</text>
+    </g>
+    <g transform="translate(420, 188)">
+      <rect width="352" height="47" rx="10" fill="#111827" stroke="#3B82F6" stroke-opacity="0.42" stroke-width="1.2"/>
+      <circle cx="18" cy="23.5" r="4.5" fill="#3B82F6">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.6s" repeatCount="indefinite"/>
+      </circle>
+      <text x="34" y="18.5" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.7">EHLERS-DANLOS</text>
+      <text x="34" y="35.5" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">0.606 -&gt; 0.723 (+44)</text>
+    </g>
+    <g transform="translate(52, 247)">
+      <rect width="352" height="47" rx="10" fill="#111827" stroke="#3B82F6" stroke-opacity="0.42" stroke-width="1.2"/>
+      <circle cx="18" cy="23.5" r="4.5" fill="#3B82F6">
+        <animate attributeName="opacity" values="1;0.35;1" dur="3.0s" repeatCount="indefinite"/>
+      </circle>
+      <text x="34" y="18.5" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.7">HALLUCINATIONS</text>
+      <text x="34" y="35.5" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">0 Out-of-Cache PMIDs</text>
+    </g>
+    <g transform="translate(420, 247)">
+      <rect width="352" height="47" rx="10" fill="#111827" stroke="#3B82F6" stroke-opacity="0.42" stroke-width="1.2"/>
+      <circle cx="18" cy="23.5" r="4.5" fill="#3B82F6">
+        <animate attributeName="opacity" values="1;0.35;1" dur="3.4s" repeatCount="indefinite"/>
+      </circle>
+      <text x="34" y="18.5" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="10" font-weight="600" letter-spacing="0.7">OFFLINE SUITE</text>
+      <text x="34" y="35.5" fill="#F8FAFC" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700">Pytest Verified</text>
+    </g>
+
+  <!-- Right Column: Animated 4-Node Architecture Panel (x=816..1168, y=24..304) -->
+  <rect x="816" y="24" width="352" height="280" rx="14" fill="#090E1A" fill-opacity="0.78" stroke="#1E293B" stroke-width="1.2"/>
+  
+    <g transform="translate(834, 42)">
+      <rect width="316" height="42" rx="9" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="5" height="42" rx="2.5" fill="#3B82F6"/>
+      <circle cx="20" cy="21" r="4.8" fill="#3B82F6">
+        <animate attributeName="r" values="3.8;5.8;3.8" dur="2.4s" begin="0.0s" repeatCount="indefinite"/>
+      </circle>
+      <text x="35" y="25.5" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.2" font-weight="600">ChromaDB Seed (1,489)</text>
+    </g>
+    <line x1="992" y1="84" x2="992" y2="108" stroke="#3B82F6" stroke-width="1.6" stroke-dasharray="4 3" stroke-opacity="0.7"/>
+    <circle cx="992" cy="84" r="3" fill="#06B6D4">
+      <animate attributeName="cy" values="84;108" dur="1.4s" begin="0.00s" repeatCount="indefinite"/>
+    </circle>
+    <g transform="translate(834, 108)">
+      <rect width="316" height="42" rx="9" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="5" height="42" rx="2.5" fill="#06B6D4"/>
+      <circle cx="20" cy="21" r="4.8" fill="#06B6D4">
+        <animate attributeName="r" values="3.8;5.8;3.8" dur="2.4s" begin="0.5s" repeatCount="indefinite"/>
+      </circle>
+      <text x="35" y="25.5" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.2" font-weight="600">Tau=0.660 Gate + PubMed</text>
+    </g>
+    <line x1="992" y1="150" x2="992" y2="174" stroke="#3B82F6" stroke-width="1.6" stroke-dasharray="4 3" stroke-opacity="0.7"/>
+    <circle cx="992" cy="150" r="3" fill="#06B6D4">
+      <animate attributeName="cy" values="150;174" dur="1.4s" begin="0.45s" repeatCount="indefinite"/>
+    </circle>
+    <g transform="translate(834, 174)">
+      <rect width="316" height="42" rx="9" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="5" height="42" rx="2.5" fill="#3B82F6"/>
+      <circle cx="20" cy="21" r="4.8" fill="#3B82F6">
+        <animate attributeName="r" values="3.8;5.8;3.8" dur="2.4s" begin="1.0s" repeatCount="indefinite"/>
+      </circle>
+      <text x="35" y="25.5" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.2" font-weight="600">Subset Rerank + Entity</text>
+    </g>
+    <line x1="992" y1="216" x2="992" y2="240" stroke="#3B82F6" stroke-width="1.6" stroke-dasharray="4 3" stroke-opacity="0.7"/>
+    <circle cx="992" cy="216" r="3" fill="#06B6D4">
+      <animate attributeName="cy" values="216;240" dur="1.4s" begin="0.90s" repeatCount="indefinite"/>
+    </circle>
+    <g transform="translate(834, 240)">
+      <rect width="316" height="42" rx="9" fill="#0F172A" stroke="#334155" stroke-width="1.2"/>
+      <rect x="0" y="0" width="5" height="42" rx="2.5" fill="#06B6D4"/>
+      <circle cx="20" cy="21" r="4.8" fill="#06B6D4">
+        <animate attributeName="r" values="3.8;5.8;3.8" dur="2.4s" begin="1.5s" repeatCount="indefinite"/>
+      </circle>
+      <text x="35" y="25.5" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.2" font-weight="600">PMID Whitelist Brief</text>
+    </g>
+</svg>
