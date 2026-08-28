@@ -16,3 +16,27 @@ A **7-stage confidence-gated drug-repurposing research agent** over `ChromaDB` (
 
 <p align="center">
   <img src="assets/live-demo.svg" alt="MediScout Live CLI Demo" width="100%"/>
+</p>
+
+## System Architecture
+
+<p align="center">
+  <img src="docs/images/architecture_blueprint.png" alt="MediScout Architecture Blueprint" width="100%"/>
+</p>
+
+## Empirical Calibration & Fallback Evidence
+
+- **Logistic Threshold Calibration (`tau = 0.660`):** Cleanly separates `12` in-domain diseases (`mean = 0.6876`, `min = 0.6645`) from `9` out-of-domain rare diseases (`mean = 0.6261`, `max = 0.6550`).
+- **Live Fallback (`Ehlers-Danlos syndrome`):** Initial confidence `0.6061 < 0.660` triggered live PubMed fetch of `25` articles (`+44` chunks -> `1,533` total), lifting re-query confidence to `0.7233` (`+0.1172`).
+
+<p align="center">
+  <img src="docs/images/tau_calibration_separation.png" alt="Tau Calibration Separation" width="49%"/>
+  <img src="docs/images/repurposing_guardrail_funnel.png" alt="Corpus and Guardrail Funnel" width="49%"/>
+</p>
+
+## Quick Start & Offline Verification
+
+```bash
+pip install -r requirements-ci.txt
+PYTHONPATH=src pytest -q
+```
