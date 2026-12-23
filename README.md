@@ -34,6 +34,11 @@ A **7-stage confidence-gated drug-repurposing research agent** over `ChromaDB` (
   <img src="docs/images/repurposing_guardrail_funnel.png" alt="Corpus and Guardrail Funnel" width="49%"/>
 </p>
 
+
+### Additional Empirical Telemetry
+
+![4-Indication Epistemic Confidence Gate & Evidence Yield](docs/images/cross_indication_evidence_matrix.png)
+
 ## Quick Start & Offline Verification
 
 ```bash
